@@ -35,6 +35,7 @@ The agent will:
 5. Pressure-test the requirement — completeness, edge-case sweep, assumption check — and classify its complexity (`trivial`, `focused`, `broad`, or `oversized`), which sets how much of the remaining workflow the ticket needs.
 6. Ask only the clarifying questions it cannot answer itself.
 7. Write a vertically-sliced plan to `docs/plans/YYYY-MM-DD-<kebab-case-title>.md`, then verify every named identifier against the code.
+8. Have a plan reviewer, a fresh subagent that never saw the session, attack the plan. It answers BUILD, BUILD WITH FIXES, or REFUSE, and the agent applies the fixes before `implement` starts.
 
 ## Output
 
@@ -43,10 +44,12 @@ start-ticket/
 ├── SKILL.md                        — Agent instructions & workflow
 ├── references/
 │   ├── plan-template.md            — Plan structure, slice map, execution log
+│   ├── plan-review.md              — Fresh-context reviewer brief and fix rules
 │   ├── definition-of-done.md       — Standing quality gate for every task
 │   ├── design-context.md           — How to extract a spec from a design source
 │   ├── adr-template.md             — Architecture Decision Record shape
 │   └── providers.md                — Provider commands and the normalized ticket shape
+├── NOTICE.md                       — Third-party notices for adapted parts
 └── README.md                       — This file
 ```
 

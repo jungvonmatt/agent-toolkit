@@ -85,6 +85,8 @@ Search for what already exists before planning anything new:
 
 This feeds the plan's decisions table.
 
+**Upgrade impact:** list each new required setting, changed default, migration that old instances cannot run beside, and deploy file an operator must edit. Make each one opt-in, or state why it cannot be. The list goes to the plan's **Upgrade impact** line, which says "nothing" when the list is empty.
+
 ### 4b. Fill the gaps and pressure-test the requirement
 
 Do this **before** planning, using what Steps 2–4 revealed. The goal is to deliver the ticket's requirement *robustly* — not to second-guess it for its own sake. Produce three short lists:
@@ -108,12 +110,12 @@ Classify the ticket from the evidence of Steps 1–4b, not from the wording of t
 
 | Class | Signals | Effect |
 |---|---|---|
-| `trivial` | A copy, config, or version change in one or two files. No behavior change. No consumer of a changed symbol. | One task. Do not load `planning-and-task-breakdown`. Skip Step 8. |
-| `focused` | One behavior change inside one module or feature. No change to shared code, a public contract, or a data model. | One phase with 1–3 tasks. Skip Step 8 when no `[TENTATIVE]` decision remains. |
-| `broad` | Several behavior changes, or a change to shared code, a public contract, or a data model. | The full workflow. |
-| `oversized` | Several independently shippable capabilities, or more than 8 tasks. | Ask in Step 6 whether to split the ticket. If it stays whole, load `spec-driven-development` (Phase 0 capability map) and make each capability a phase. |
+| `trivial` | A copy, config, or version change in one or two files. No behavior change. No consumer of a changed symbol. | One task. Do not load `planning-and-task-breakdown`. Skip Steps 8 and 8b. |
+| `focused` | One behavior change inside one module or feature. No change to shared code, a public contract, or a data model. | One phase with 1–3 tasks. Skip Step 8 when no `[TENTATIVE]` decision remains. At most two plan review rounds (Step 8b). |
+| `broad` | Several behavior changes, or a change to shared code, a public contract, or a data model. | The full workflow. At most three plan review rounds (Step 8b). |
+| `oversized` | Several independently shippable capabilities, or more than 8 tasks. | Ask in Step 6 whether to split the ticket. If it stays whole, load `spec-driven-development` (Phase 0 capability map) and make each capability a phase. At most three plan review rounds (Step 8b). |
 
-The impact analysis of Step 4 sets the floor. A one-line change to a symbol with consumers is at least `focused`. A change to a public contract is at least `broad`. Record the class and a one-line reason in the plan header.
+The impact analysis of Step 4 sets the floor. A one-line change to a symbol with consumers is at least `focused`. An upgrade impact other than "nothing" is at least `focused`. A change to a public contract is at least `broad`. Record the class and a one-line reason in the plan header.
 
 ### 5. Load matching skills
 
@@ -173,8 +175,9 @@ Turn the dependency graph from Step 4 into an ordered set of vertical slices **b
    - the ticket asks for a sign-off before work continues.
 
    Put the pause **before** the commit: the executor stops with the change in the working tree, so the reviewer reads a live diff, not committed history. The commit follows only after the reviewer approves. Apply the same pre-commit pause to **any task that changes several files at once** — a developer reviews the working-tree diff before the commit, even when the task is not a marked gate.
-5. **Map every acceptance criterion to a checkpoint.** Every ticket acceptance criterion must have a named place where a checkpoint proves it. If one has none, the slices are incomplete.
-6. **Size each slice.** Keep every task at Small or Medium — roughly 1–5 files. Split any slice that touches more than 5 files, spans two independent subsystems, or needs more than 3 acceptance-criterion bullets. Follow the sizing rubric in `planning-and-task-breakdown` (XS/S/M/L/XL by file count); an agent implements S and M tasks reliably, L and XL tasks cause rework. A slice that must touch many files is usually two slices — a build step and a wire-up step.
+5. **Characterize first.** A slice needs a characterization test when it changes the result of existing code for some input, or when it merges copies of logic into one. The characterization test is the slice's first step. It records today's result for a set of inputs, on every copy, and it passes on today's code. The task lists each input whose result the slice changes, and the decisions table gives the reason. A bug fix needs no characterization test, because its failing reproduction test is its first step. A slice that only adds new behavior needs no characterization test.
+6. **Map every acceptance criterion to a checkpoint.** Every ticket acceptance criterion must have a named place where a checkpoint proves it. If one has none, the slices are incomplete.
+7. **Size each slice.** Keep every task at Small or Medium — roughly 1–5 files. Split any slice that touches more than 5 files, spans two independent subsystems, or needs more than 3 acceptance-criterion bullets. Follow the sizing rubric in `planning-and-task-breakdown` (XS/S/M/L/XL by file count); an agent implements S and M tasks reliably, L and XL tasks cause rework. A slice that must touch many files is usually two slices — a build step and a wire-up step.
 
 If the ticket bundles several independently-shippable capabilities, load `spec-driven-development` (Phase 0 capability map) and treat each capability as its own phase.
 
@@ -194,7 +197,7 @@ Record two distinct bars in the plan: the ticket's **acceptance criteria** (per-
 
 ### 7b. Verify the plan against the codebase
 
-Step 4 explored the code **before** the plan existed; this step re-grounds the finished plan. A plan drifts while you draft it — you name a token, attribute, constant, schema field, or symbol from memory, and it turns out to be misspelled, renamed, or invented. **A plan is not ready until every concrete claim in it is confirmed against the actual code.** This pass is what makes a separate review-and-refine run unnecessary.
+Step 4 explored the code **before** the plan existed; this step re-grounds the finished plan. A plan drifts while you draft it — you name a token, attribute, constant, schema field, or symbol from memory, and it turns out to be misspelled, renamed, or invented. **A plan is not ready until every concrete claim in it is confirmed against the actual code.** This pass proves that each name exists. Step 8b then tests whether the plan's claims about those names hold.
 
 Re-read the drafted plan and extract every verifiable claim it makes — every named identifier the executor will type or rely on:
 
@@ -209,9 +212,10 @@ Re-read the drafted plan and extract every verifiable claim it makes — every n
 
 For each claim, confirm it against the code (grep, read the definition, check the manifest). Then:
 
-- **Confirmed** — the identifier exists exactly as written. Leave it.
+- **Confirmed** — the identifier exists exactly as written. Keep it, and cite it in the codebase verification note: `file:line` of the definition for a symbol, the file for a path.
 - **Drifted** — it exists under a different name, type, or signature. Correct the plan to match the code.
-- **Unfounded** — it does not exist and no ticket/design source backs it. Either replace it with the real thing from the code, or mark the decision `[TENTATIVE]` and route the open question to the user.
+- **New** — the plan creates it. It needs no citation.
+- **Unfounded** — it does not exist, the plan does not create it, and no ticket/design source backs it. Either replace it with the real thing from the code, or mark the decision `[TENTATIVE]` and route the open question to the user.
 
 Fold every correction back into the plan: the decisions table, the per-task file lists, the API interfaces, and the i18n keys. Record the outcome in the plan so the executor trusts it — a short **Codebase verification** note listing what was confirmed and what was corrected.
 
@@ -227,12 +231,18 @@ Fold results back in: flip resolved `[TENTATIVE]` decisions to `[FIRM]` and add 
 
 Skip this step for the `trivial` class, and for the `focused` class when no `[TENTATIVE]` decision remains (Step 4c).
 
+### 8b. Fresh-context plan review
+
+The author of a plan cannot see the blind spots in it. A plan reviewer, a fresh subagent that never saw this session, attacks the plan before anyone builds it. It answers BUILD, BUILD WITH FIXES, or REFUSE. Follow [`references/plan-review.md`](references/plan-review.md) for the hand-off, the brief, the finding classes, and when to start a new round.
+
+The step is complete when the plan's **Plan review** section records a result: `passed`, `not passed`, or `did not run`. For the `trivial` class (Step 4c), skip the review and record `skipped (trivial)`.
+
 ### 9. Summarize
 
 Output compactly. Lead with what the user must answer or decide, so it is read first:
 
 ```text
-Open questions: <list or none>
+Open questions: <list or none — include every open plan review finding, and a plan review result other than passed>
 Ticket:         <id> — <title>
 Complexity:     <trivial | focused | broad | oversized> — <one-line reason>
 Plan:           <path>
@@ -240,7 +250,8 @@ Tasks:          N (+ final verification task)
 Skills used:    <list>
 ADRs:           <list or none>
 Verified:       plan claims checked against the codebase (Step 7b) — <N confirmed, M corrected>
-Next step:      execute the plan with the `implement` skill (`/jvm-skills:implement`), starting with Task 1
+Plan review:    <passed | not passed | skipped (trivial) | did not run — reason>, last verdict <verdict or —> after <N> round(s) (Step 8b)
+Next step:      when the plan review passed or was skipped, execute the plan with the `implement` skill (`/jvm-skills:implement`), starting with Task 1. Otherwise, resolve the open questions first
 ```
 
 ## Common Rationalizations
@@ -254,7 +265,10 @@ Next step:      execute the plan with the `implement` skill (`/jvm-skills:implem
 | "This is a simple change — one task is enough" | Simple changes touch shared code. The impact analysis sets the class in Step 4c, not the wording of the ticket. |
 | "Layer-by-layer is cleaner — all the types, then the service, then the UI" | Horizontal layers show nothing until the last task and force a restructure mid-execution. Slice vertically. |
 | "I can infer the tech stack" | Detect from evidence, not assumption. Wrong stack assumptions produce wrong patterns. |
-| "I explored the code already — the plan's names must be right" | Names drift while you draft. Step 7b re-checks every identifier against the code; that is what makes the plan ready without a second pass. |
+| "I explored the code already — the plan's names must be right" | Names drift while you draft. Step 7b re-checks every identifier against the code. |
+| "Step 7b verified the plan — a fresh review is redundant" | Step 7b proves that names exist. It does not prove that the claims about them hold, and the author grades their own work. A defect found in the plan costs one plan. A defect found after implementation costs the branch. |
+| "The plan reviewer is fresh, so its findings must be right" | The plan reviewer lacks this session's context. Check each finding against the code and the ticket before you apply it. |
+| "This finding is noise — I know the plan is right" | You wrote the plan. Class a finding as noise only when the code or the ticket rules it out, and record why. |
 
 ## Red Flags
 
@@ -269,6 +283,10 @@ Next step:      execute the plan with the `implement` skill (`/jvm-skills:implem
 - A plan that invents requirements not in the ticket without flagging them to the user
 - Planning around ticket content that failed to load instead of stopping to request it, or burying that request at the end of a long reply
 - A plan that names a token, attribute, constant, schema field, or symbol that was never confirmed to exist in the code (skipped Step 7b)
+- A plan above `trivial` that goes to `implement` without a plan review, or a review the author ran in their own context and recorded as a pass
+- A plan review fix applied in one section while the old wording still stands in another
+- A plan that changed after its last plan review round, with the result still `passed`
+- A slice that Step 6b says needs a characterization test, and that does not start with one
 - A task that touches more than 5 files (L or XL in the `planning-and-task-breakdown` rubric) — split it into a build step and a wire-up step
 - More than 8 tasks for a single ticket — the ticket may need splitting
 - An ADR that describes how a feature behaves, or an "Amendments" section added to an existing ADR
@@ -278,13 +296,14 @@ Next step:      execute the plan with the `implement` skill (`/jvm-skills:implem
 Before presenting the plan summary:
 
 - [ ] Every acceptance criterion from the ticket maps to at least one task
-- [ ] The complexity class from Step 4c is in the plan header with its reason, and Steps 5 and 8 follow it
+- [ ] The complexity class from Step 4c is in the plan header with its reason, and Steps 5, 8, and 8b follow it
 - [ ] Every task is a vertical slice that ends in an observable outcome — no task is a lone horizontal layer
 - [ ] Tasks are grouped into phases, and every phase ends at a named checkpoint
 - [ ] The riskiest or most uncertain slice is ordered first
 - [ ] Every task stays at Small or Medium size (≤ 5 files); larger slices are split
 - [ ] Every acceptance criterion maps to a checkpoint that proves it
 - [ ] Every concrete identifier in the plan (symbol, attribute, token, schema field, constant, path) was confirmed against the code, corrected, or marked `[TENTATIVE]` (Step 7b)
+- [ ] The plan's **Plan review** section records a result (Step 8b; skipped only for `trivial`). A result other than `passed`, and every open finding, are under **Open questions** in the summary
 - [ ] Every task has edge cases listed or explicitly marked "none applicable"
 - [ ] All decisions are marked `[FIRM]` or `[TENTATIVE]` — no unmarked assumptions
 - [ ] The plan uses exact, project-root-relative file paths

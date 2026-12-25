@@ -25,7 +25,7 @@ The argument selects the mode. Treat `auto` (canonical) or `all` as autonomous m
 
 - **The plan is the contract.** Each task's acceptance criteria and the standing Definition of Done are the bar; every commit clears both. Do not invent scope the plan does not state.
 - **Slice vertically.** Deliver one complete path through the stack per task, ending at the observable outcome the plan names — a screen, a runnable command, a passing end-to-end test.
-- **Verify at runtime, not only at compile time.** A task is done when it behaves as intended when run, its new tests fail without the change and pass with it, and no existing test regresses.
+- **Verify at runtime, not only at compile time.** A task is done when it behaves as intended when run, its new tests fail without the change and pass with it (a task that only merges copies of logic is proved by its characterization test instead), and no existing test regresses.
 - **Honour the plan's gates.** Respect `[TENTATIVE]` decisions, checkpoints, review gates, and the plan's pre-commit pauses — do not implement past a gate the plan marks.
 - **Simplicity first.** Write the simplest thing that satisfies the task. Prefer three plain lines over a premature abstraction; add indirection only when a second real caller needs it.
 - **Stay scoped.** Touch only what the task requires. No adjacent cleanup, no unrelated refactor, no speculative abstraction.
@@ -36,6 +36,7 @@ The argument selects the mode. Treat `auto` (canonical) or `all` as autonomous m
 The plan file under `docs/plans/` is the durable record of progress — not the chat, whose context can compact mid-run and lose the place. Re-dispatching an already-finished task is the most expensive failure in a long run, so read the ledger before you act and write it as you go.
 
 - **A task's acceptance checkboxes** are all `- [ ]` items under its **Acceptance** heading. A task is complete only when every one of them is ticked; it is pending while any is unticked.
+- **Check the plan review.** When no task is ticked yet, read the **Result** line of the plan's **Plan review** section, which `start-ticket` writes. Start without asking only when it is `passed` or `skipped (trivial)`. On any other value, an unfilled placeholder, or a missing section, stop and show the result and the open findings to the user. Start after the user confirms, and record the confirmation in the `## Execution log`.
 - **Resume from the plan.** At the start of every run, read the plan and find the first task with an unticked acceptance checkbox. That is the next task. Never re-run a task whose acceptance checkboxes are all ticked — its commit is the proof it is done.
 - **Mark completion in the plan.** When a task passes its bars and is approved, tick its acceptance checkboxes (and its checkpoint box when the checkpoint is reached) **in the same commit as the task's work**. The tick plus the commit are the two halves of the record: the plan says *what* is done, the commit is the *evidence*.
 - **The commit is the evidence, the plan is the index.** One commit per task backs each ticked box. Do not rely on `git log` alone to know what is done — it has no task mapping; the plan's checkboxes carry that.
@@ -47,7 +48,7 @@ Read the plan and pick the first task with an unticked acceptance checkbox. Befo
 
 1. **Read the task.** Load its acceptance criteria, its `Files` list, its `Edge cases & fallbacks`, and any `Depends on` note. Confirm every dependency task is already complete.
 2. **Load context.** Read the existing code, patterns, and types the task builds on. Follow the closest precedent the plan cites rather than inventing a new pattern.
-3. **Write a failing test** for the expected behavior (RED) — when the behavior is well-defined. For exploratory UI slices, verify manually first, then add targeted tests.
+3. **Write a failing test** for the expected behavior (RED) — when the behavior is well-defined. For exploratory UI slices, verify manually first, then add targeted tests. When the task's step 0 is a characterization test, write it before the failing test. It passes on today's code. Change only its assertions for the inputs that step 0 lists. Any other result change is a blocker: stop and ask. A task that only merges copies of logic is proved by the characterization test, which passes before and after the change.
 4. **Implement** the minimum code to pass the test and satisfy the task (GREEN).
 5. **Run the full test suite** to catch regressions, then **run the build** to verify compilation.
 6. **Verify at runtime** against the design and the task's edge cases (dev server / Storybook / the runnable command). For web UI, also hold the code against the rules and fallbacks of every guide you retrieved. Resolve any `[TENTATIVE]` decision the task settles.
@@ -70,7 +71,7 @@ Use this when the plan is trusted and you want to collapse the run into one pass
 
 1. **Require a plan.** Locate the plan under `docs/plans/` (the newest matching one, or the plan the argument names). If none exists, stop and tell the user to run `start-ticket` first — do not invent requirements.
 2. **Establish a clean baseline** as in the default mode. Per-task commits must not absorb unrelated local work, or the clean-rollback guarantee breaks.
-3. **Single checkpoint.** Present the plan's task list and the target branch for the final review (the repository's default branch unless the user names another). Wait for an unambiguous affirmative (`approve`, `go`, `yes`). Treat a hedged reply (`looks reasonable`, `I guess`) as **not** approved. This is the only routine human gate — after approval, run autonomously.
+3. **Single checkpoint.** Present the plan's task list and the target branch for the final review (the repository's default branch unless the user names another). Wait for an unambiguous affirmative (`approve`, `go`, `yes`). Treat a hedged reply (`looks reasonable`, `I guess`) as **not** approved. Apart from the plan review check, this is the only routine human gate — after approval, run autonomously.
 4. **Execute every task in order.** Use each task's `Depends on` note for order; otherwise follow the plan's task order. Skip any task whose acceptance checkboxes are all ticked — resume at the first task with an unticked one. For each task, run the full default loop above (steps 1–7), then tick its acceptance checkboxes and commit the work plus that tick per task **without pausing for review** — stage only the files that task touched plus the plan's tick (never `git add -A` blindly), and make one commit per task so any point is a clean rollback. Between tasks, do not stop to report: no summary that names the next task without starting it, no "Want me to continue?", no list of options that block nothing. Put the status note in the same message as the next action.
 5. **Still pause before the commit** at:
    - a checkpoint the plan marks as a **human review gate**,
@@ -131,7 +132,7 @@ Load only what the task needs, and only skills present in the workspace. Each de
 - Re-running a task whose acceptance checkboxes are all ticked in the plan
 - A task marked done in the plan with no commit backing it, or a commit with no ticked box
 - Starting a task whose `Depends on` task is not yet complete
-- A task marked done with no test that fails without the change
+- A task marked done with no test that fails without the change, except a merge-only task that its characterization test proves
 - Running past a checkpoint or review gate the plan marks
 - Scope creep — an "improvement" or refactor the task never asked for
 - A `[TENTATIVE]` decision silently resolved instead of confirmed with the user
@@ -145,7 +146,7 @@ Before you call a task done:
 
 - [ ] Every dependency task is complete
 - [ ] The task's acceptance criteria are all met
-- [ ] A new test fails without the change and passes with it (written first, or right after manual verification for an exploratory UI slice)
+- [ ] A new test fails without the change and passes with it (written first, or right after manual verification for an exploratory UI slice). For a merge-only task, the characterization test passes before and after the change
 - [ ] The full test suite passes and the build succeeds
 - [ ] The behavior is verified at runtime, not only compiled
 - [ ] The task's edge cases are handled or explicitly marked "none applicable"

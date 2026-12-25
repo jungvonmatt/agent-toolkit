@@ -55,7 +55,7 @@ codex plugin add jvm-skills@jvm-skills
 | Skill | Description |
 | --- | --- |
 | `write-ticket` | Turns a raw idea, bug report, or feature request into a development-ready ticket — acts as a product coach that finds weak spots, refines requirements with the author, and publishes directly to Jira, GitHub, GitLab, Linear, or Asana. |
-| `start-ticket` | Turns a ticket (Jira, Asana, Linear, GitHub/GitLab Issues) into a ready-to-execute implementation plan — fetches the ticket, pulls design specs, explores the codebase, pressure-tests the requirement, and writes a plan. |
+| `start-ticket` | Turns a ticket (Jira, Asana, Linear, GitHub/GitLab Issues) into a ready-to-execute implementation plan — fetches the ticket, pulls design specs, explores the codebase, pressure-tests the requirement, writes a plan, and has a fresh reviewer attack it before any code is written. |
 | `implement` | Executes a `start-ticket` plan task-by-task — builds, tests, and verifies each vertical slice, then pauses for a human to review the working-tree diff before every commit. Add `auto` to run the whole plan in one approved pass, closed by a `pr-review` fix loop. |
 | `pr-description` | Generates a concise PR/MR description in Simplified Technical English from the current branch diff — with a small visual of the change, before/after evidence, and the merge danger (one-way or two-way door, blast radius). |
 | `pr-review` | Comprehensive pull request review against a configurable target branch with severity-ranked findings, Jira traceability, accessibility checks, and performance analysis. |

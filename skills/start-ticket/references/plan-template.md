@@ -18,6 +18,7 @@ State each requirement directly; do not narrate who requested it. Replace report
 **Goal:** <1–2 sentence summary of what to build and why>
 **Tech stack:** <detected stack — framework, language, styling, key libs>
 **Browser support:** (web UI only) <`.mwgrc` baseline, `browserslist` query, or project policy, else "Baseline Widely available (default)">
+**Upgrade impact:** <"nothing", or the list from Step 4, each item opt-in or with its reason>
 
 **Design references:** (if any)
 - [<description> (node <id>)](<url>)
@@ -65,13 +66,26 @@ State each requirement directly; do not narrate who requested it. Replace report
 > From Step 7b. Every concrete identifier below was checked against the actual code before this plan was finalized, so the executor can type it verbatim.
 
 **Confirmed against the code:**
-- `<identifier>` — <where it lives, e.g. `<file>`>
+- `<identifier>` — `<file>:<line>` (the definition you opened)
 
 **Corrected (draft → real):**
-- `<wrong name in draft>` → `<real name>` (`<file>`)
+- `<wrong name in draft>` → `<real name>` (`<file>:<line>`)
 
 **Unresolved (marked `[TENTATIVE]` or routed to the user):**
 - `<identifier>` — <why it could not be grounded>
+
+---
+
+## Plan review
+
+> From Step 8b of `start-ticket`. A plan reviewer, a fresh subagent, attacked this plan before the build. Fill this section after the last round.
+
+**Result:** `<passed | not passed | skipped (trivial) | did not run — reason>`
+**Last verdict:** `<BUILD | BUILD WITH FIXES | REFUSE | —>` after <N> round(s)
+**Open findings:** <none, or one line per open finding>
+
+**Findings:**
+- <finding> — <hand-off incomplete / plan unclear / valid / trade-off / noise> — <what changed in the plan, or why nothing did>
 
 ---
 
@@ -128,7 +142,8 @@ interface Emits { /* signatures */ }
 - <fallback if the approach doesn't hold>
 
 **Steps:**
-1. Write 3–5 targeted failing tests first when the behavior is well-defined (TDD). For an exploratory UI slice, skip to step 2 and add the tests in step 3.
+0. (Delete unless Step 6b requires it.) Write a characterization test for `<inputs>`. It passes on today's code. Results that change: `<input → new result>`.
+1. Write 3–5 targeted failing tests first when the behavior is well-defined (TDD). For an exploratory UI slice, skip to step 2 and add the tests in step 3. For a task that only merges copies of logic, skip this step: step 0 proves it.
 2. Implement (+ story if the project uses one) until the tests pass.
 3. Verify manually (Storybook/dev server) against design and edge cases; revisit `[TENTATIVE]` decisions. Add the targeted tests now if step 1 was skipped.
 4. Commit: `<type>(scope): <description>`. **Stop before this step when the task ends at a human review gate or changes several files** — leave the change uncommitted, let a developer review the working-tree diff, and commit only after approval.
@@ -161,7 +176,7 @@ Run the project's a11y / quality checks against all new/modified surfaces and fi
 
 ## Execution log
 
-> The executor (`implement`) appends one line here per ruling it makes in `auto` mode: `Task <N>: <decision> — <why> — <cost if wrong>`. Leave it empty at plan time.
+> The executor (`implement`) appends one line here per ruling it makes in `auto` mode: `Task <N>: <decision> — <why> — <cost if wrong>`. It also records here when the user confirms a start on a plan whose plan review did not pass. Leave it empty at plan time.
 ````
 
 ## Plan quality rules

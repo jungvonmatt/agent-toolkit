@@ -33,7 +33,7 @@ Run the whole plan in one pass, with a single up-front approval:
 
 ## What it does
 
-1. Locates the plan under `docs/plans/` and confirms a clean git baseline.
+1. Locates the plan under `docs/plans/`, confirms a clean git baseline, and asks before it starts a plan whose plan review did not pass.
 2. Picks the next pending task (the first unticked acceptance checkbox in the plan), loads its acceptance criteria, files, edge cases, and dependencies.
 3. Runs a test-driven loop — failing test (RED) → minimum code (GREEN) → full suite → build → runtime check.
 4. Confirms both bars: the task's acceptance criteria and the standing Definition of Done.
