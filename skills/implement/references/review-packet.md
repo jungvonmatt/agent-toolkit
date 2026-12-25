@@ -40,7 +40,7 @@ Keep the packet short. It orients the reviewer; it is not a report.
 
 - Present the packet **before** the commit, with the change in the working tree.
 - List only the files this task touched. If more changed, the task drifted out of scope — flag it.
-- Name the test that fails without the change. "Tests pass" alone does not prove new behavior.
+- Name the test that fails without the change. For a task that only merges copies of logic, name the characterization test that passes before and after it. "Tests pass" alone does not prove new behavior.
 - Surface every resolved `[TENTATIVE]` decision and every deviation from the plan — do not hide them in the diff.
 - Wait for an explicit `approve` (or equivalent). Treat a hedged reply as **not** approved.
 - On "changes requested", apply the changes, re-verify, and present the packet again. Do not commit until approved.
